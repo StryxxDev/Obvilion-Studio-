@@ -1,7 +1,14 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "npm install",
+  "buildCommand": "echo nobuild",
   "outputDirectory": "frontend/public",
+  "functions": {
+    "api/index.js": {
+      "memory": 1024,
+      "maxDuration": 300
+    }
+  },
   "rewrites": [
     { "source": "/admin", "destination": "/admin.html" },
     { "source": "/buscar", "destination": "/buscar.html" },
