@@ -38,11 +38,17 @@ async function req(method, path, body) {
 }
 
 // GET /rest/v1/users com filtros. Retorna array de linhas.
+// O valor de um filtro pode ser "ieq.<valor>" para comparação case-insensitive.
 async function getUsers(where) {
   let path = '/users?select=*';
   if (where && Object.keys(where).length) {
     const filters = Object.entries(where)
-      .map(([col, val]) => col + '=eq.' + encodeURIComponent(val))
+      .map(([col, val]) => {
+        let op = 'eq';
+        let v = val;
+        if (typeof val === 'string' && val.startsWith('ieq.')) { op = 'ieq'; v = val.slice(5); }
+        return col + '=' + op + '.' + encodeURIComponent(v);
+      })
       .join('&');
     path += '&' + filters;
   }

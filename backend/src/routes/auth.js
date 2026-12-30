@@ -41,7 +41,7 @@ router.post('/login', limiter, async (req, res, next) => {
   try {
     const email = String(req.body.email || '').trim();
     const password = String(req.body.password || '');
-    const users = await db.getUsers({ email });
+    const users = await db.getUsers({ email: 'ieq.' + email });
     // PostgREST filtra por valor exato; faz a busca insensitive no lado do backend
     // caso o banco contenha o e-mail com caixa diferente.
     const user = users.find((u) => String(u.email).toLowerCase() === email.toLowerCase()) || null;
