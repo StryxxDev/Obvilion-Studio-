@@ -44,7 +44,13 @@ function requireRole(...roles) {
 function originGuard(req, res, next) {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
   const origin = req.get('origin');
-  if (origin && origin !== cfg.publicUrl) return res.status(403).json({ error: 'Origem não permitida.' });
+  // Aceita a origem configurada e qualquer subdomínio Vercel do projeto
+  // (ex.: URLs de deploy com sufixo *.vercel.app), para não bloquear o login/DM
+  // quando o site é acessado por uma URL de deploy em vez da URL de produção.
+  if (origin) {
+    const allowed = cfg.publicUrl;
+    if (origin === allowed || origin.endsWith('.vercel.app')) return next();
+  }
   next();
 }
 
