@@ -10,6 +10,7 @@
     }
   },
   "rewrites": [
+    { "source": "/api/:path*", "destination": "/api/:path*" },
     { "source": "/admin", "destination": "/admin.html" },
     { "source": "/buscar", "destination": "/buscar.html" },
     { "source": "/configuracoes", "destination": "/settings.html" },
