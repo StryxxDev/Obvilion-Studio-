@@ -1,6 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "outputDirectory": "frontend/public",
   "functions": {
     "api/index.js": {
       "memory": 1024,

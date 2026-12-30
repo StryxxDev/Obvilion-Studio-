@@ -76,7 +76,7 @@ app.get('/api/health', async (req, res) => {
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));
 
-const pub = path.join(__dirname, '../../frontend/public');
+const pub = path.join(__dirname, '../../public');
 const page = (file) => (req, res) => res.sendFile(path.join(pub, file));
 app.get('/games/:slug', page('game.html'));
 app.get('/play/:slug', page('player.html'));
