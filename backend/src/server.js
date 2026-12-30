@@ -58,6 +58,33 @@ app.use('/api/social', require('./routes/social'));
 app.use('/api/admin', require('./routes/admin'));
 app.use('/media', require('./routes/media'));
 
+// DIAGNÓSTICO TEMPORÁRIO (remova após o teste): testa o wrapper db.js
+// com consultas representativas de cada área. Retorna 200 sempre.
+app.get('/api/diag/db-probe', async (req, res) => {
+  const pool = require('./db');
+  const results = {};
+  const tests = [
+    ['select-simple', "SELECT id, username FROM users LIMIT 5", []],
+    ['select-with-param', "SELECT id FROM users WHERE username = $1", ['Stryxx']],
+    ['select-join', `SELECT g.id, g.name, c.name AS category FROM games g LEFT JOIN categories c ON c.id = g.category_id LIMIT 5`, []],
+    ['select-count', "SELECT COUNT(*)::int AS n FROM users", []],
+    ['update-returning', "UPDATE users SET verified = verified WHERE id = (SELECT id FROM users LIMIT 1) RETURNING id, verified", []],
+    ['insert-returning', "INSERT INTO categories (name, slug) VALUES ('__probe__', '__probe__') RETURNING id, name, slug", []],
+    ['delete-returning', "DELETE FROM categories WHERE slug = '__probe__' RETURNING id", []],
+    ['insert-onconflict', "INSERT INTO user_follows (follower_id, followed_id) VALUES ((SELECT id FROM users LIMIT 1), (SELECT id FROM users LIMIT 1)) ON CONFLICT DO NOTHING RETURNING 1", []],
+    ['delete-follow', "DELETE FROM user_follows WHERE follower_id = (SELECT id FROM users LIMIT 1) AND followed_id = (SELECT id FROM users LIMIT 1) RETURNING 1", []]
+  ];
+  for (const [name, sql, params] of tests) {
+    try {
+      const r = await pool.query(sql, params);
+      results[name] = { ok: true, rowCount: r.rowCount, rows: r.rows.length };
+    } catch (e) {
+      results[name] = { ok: false, error: e.message.slice(0, 200) };
+    }
+  }
+  res.json({ ok: true, results });
+});
+
 app.get('/api/health', async (req, res) => {
   const out = { ok: true, env: { publicUrl: cfg.publicUrl, dbSsl: process.env.DB_SSL }, checks: {} };
   try {
