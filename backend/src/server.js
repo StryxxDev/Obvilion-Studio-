@@ -73,4 +73,8 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Erro interno do servidor.' });
 });
 
-app.listen(cfg.port, () => console.log(`OBVILION em ${cfg.publicUrl}`));
+if (require.main === module) {
+  app.listen(cfg.port, () => console.log(`OBVILION em ${cfg.publicUrl}`));
+}
+
+module.exports = app;
