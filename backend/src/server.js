@@ -46,14 +46,19 @@ app.use('/api/social', require('./routes/social'));
 app.use('/api/admin', require('./routes/admin'));
 app.use('/media', require('./routes/media'));
 app.get('/api/health', async (req, res) => {
-  const out = { ok: true, checks: {} };
+  const out = { ok: true, env: { publicUrl: cfg.publicUrl, dbSsl: process.env.DB_SSL }, checks: {} };
   try {
     const { rows } = await require('./db').query('SELECT 1 AS ok');
     out.checks.db = { ok: true, row: rows[0] };
+    // Testa uma consulta real à tabela users (a que o loadUser usa)
+    const u = await require('./db').query('SELECT count(*)::int AS n FROM users');
+    out.checks.users = { ok: true, rows: u.rows[0].n };
   } catch (e) {
     out.ok = false;
     out.checks.db = { ok: false, error: e.message, code: e.code };
   }
+  // Auth: mostra se há cookie e se o usuário foi carregado
+  out.checks.auth = { hasCookie: Boolean(req.cookies && req.cookies['obv_session']), user: req.user ? req.user.username : null };
   res.json(out);
 });
 
