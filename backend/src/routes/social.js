@@ -1,6 +1,7 @@
 const router = require('express').Router();
 const rateLimit = require('express-rate-limit');
 const pool = require('../db');
+const db = require('../suparest');
 const ratings = require('../services/ratings');
 const { requireAuth } = require('../middleware/auth');
 
@@ -10,8 +11,7 @@ const followLimiter = limiter(30, 'Muitas ações seguidas. Espere um instante.'
 async function findUser(username) {
   const v = String(username || '').trim().replace(/^@/, '').slice(0, 40);
   if (!v) return null;
-  const { rows } = await pool.query('SELECT id, username, verified, avatar_url FROM users WHERE lower(username) = lower($1)', [v]);
-  return rows[0] || null;
+  return await db.getUserByUsername(v);
 }
 
 // Perfil público (estilo Instagram): contagens + jogos. Não exige login.
@@ -21,20 +21,10 @@ router.get('/profile/:username', async (req, res, next) => {
     if (!target) return res.status(404).json({ error: 'Usuário não encontrado.' });
 
     const [followers, following, gamesCount, games] = await Promise.all([
-      pool.query('SELECT COUNT(*)::int AS n FROM user_follows WHERE followed_id = $1', [target.id]),
-      pool.query('SELECT COUNT(*)::int AS n FROM user_follows WHERE follower_id = $1', [target.id]),
-      pool.query("SELECT COUNT(*)::int AS n FROM games WHERE owner_id = $1 AND status = 'published'", [target.id]),
-      pool.query(
-        `SELECT g.id, g.slug, g.name, g.description, v.version, g.cover_url, g.banner_url, g.featured,
-                g.play_count, g.published_at, g.updated_at, c.name AS category, c.slug AS category_slug,
-                ${ratings.COLUMNS}
-           FROM games g
-           JOIN game_versions v ON v.id = g.current_version_id
-           LEFT JOIN categories c ON c.id = g.category_id
-          WHERE g.owner_id = $1 AND g.status = 'published'
-          ORDER BY g.published_at DESC LIMIT 60`,
-        [target.id]
-      )
+      db.count('user_follows', { followed_id: target.id }),
+      db.count('user_follows', { follower_id: target.id }),
+      db.count('games', { owner_id: target.id, status: 'published' }),
+      db.listGamesByOwner(target.id)
     ]);
 
     let isFollowing = false;
@@ -42,11 +32,8 @@ router.get('/profile/:username', async (req, res, next) => {
     if (req.user) {
       isMe = req.user.id === target.id;
       if (!isMe) {
-        const f = await pool.query(
-          'SELECT 1 FROM user_follows WHERE follower_id = $1 AND followed_id = $2',
-          [req.user.id, target.id]
-        );
-        isFollowing = f.rowCount > 0;
+        const f = await db.getUsers({ follower_id: req.user.id, followed_id: target.id }, 'follower_id');
+        isFollowing = f.length > 0;
       }
     }
 
@@ -54,12 +41,12 @@ router.get('/profile/:username', async (req, res, next) => {
       username: target.username,
       verified: target.verified,
       avatar_url: target.avatar_url || null,
-      followers: followers.rows[0].n,
-      following: following.rows[0].n,
-      games_count: gamesCount.rows[0].n,
+      followers,
+      following,
+      games_count: gamesCount,
       following_you: isFollowing,
       is_me: isMe,
-      games: games.rows
+      games
     });
   } catch (err) {
     next(err);
