@@ -147,10 +147,16 @@ async function api(path, opts = {}) {
   } catch {
     throw new Error('Sem conexão com o servidor. Verifique sua internet e tente de novo.');
   }
-  const data = await res.json().catch(() => ({}));
+  const text = await res.text().catch(() => '');
+  let data = {};
+  try { data = text ? JSON.parse(text) : {}; } catch { data = {}; }
   if (!res.ok) {
-    const err = new Error(data.error || 'Não foi possível concluir a ação.');
+    // Se o servidor responder com algo que não é JSON (HTML de 404/500/504 da
+    // camada de deploy), exibimos o status real para diagnóstico, em vez de
+    // uma mensagem genérica que esconde a causa.
+    const err = new Error(data.error || `O servidor respondeu com erro (HTTP ${res.status}). Tente novamente em instantes.`);
     err.status = res.status;
+    err.raw = text;
     throw err;
   }
   return data;
