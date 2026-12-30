@@ -143,4 +143,4 @@ async function listGamesByOwner(ownerId) {
   }));
 }
 
-module.exports = { getUserByEmail, getUserById, getUserByUsername, insertUser, updateUser, countUsers, count, listGamesByOwner };
+module.exports = { getUserByEmail, getUserById, getUserByUsername, insertUser, updateUser, countUsers, count, listGamesByOwner, req };
