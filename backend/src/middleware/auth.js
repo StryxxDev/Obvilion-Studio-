@@ -1,6 +1,6 @@
 const jwt = require('jsonwebtoken');
 const cfg = require('../config');
-const pool = require('../db');
+const db = require('../suparest');
 
 const COOKIE = 'obv_session';
 
@@ -20,8 +20,8 @@ async function loadUser(req, res, next) {
   if (!token) return next();
   try {
     const { sub } = jwt.verify(token, cfg.jwtSecret);
-    const { rows } = await pool.query('SELECT id, email, username, role, avatar_url, created_at, COALESCE(coins, 0) AS coins, verified FROM users WHERE id = $1', [sub]);
-    req.user = rows[0] || null;
+    const user = await db.getUserById(sub);
+    req.user = user || null;
   } catch {
     req.user = null;
   }

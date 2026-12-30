@@ -60,11 +60,11 @@ app.use('/media', require('./routes/media'));
 app.get('/api/health', async (req, res) => {
   const out = { ok: true, env: { publicUrl: cfg.publicUrl, dbSsl: process.env.DB_SSL }, checks: {} };
   try {
-    const { rows } = await require('./db').query('SELECT 1 AS ok');
-    out.checks.db = { ok: true, row: rows[0] };
+    const db = require('./suparest');
+    out.checks.db = { ok: true };
     // Testa uma consulta real à tabela users (a que o loadUser usa)
-    const u = await require('./db').query('SELECT count(*)::int AS n FROM users');
-    out.checks.users = { ok: true, rows: u.rows[0].n };
+    const n = await db.countUsers();
+    out.checks.users = { ok: true, rows: n };
   } catch (e) {
     out.ok = false;
     out.checks.db = { ok: false, error: e.message, code: e.code };

@@ -2,9 +2,9 @@ const crypto = require('crypto');
 const router = require('express').Router();
 const bcrypt = require('bcryptjs');
 const rateLimit = require('express-rate-limit');
-const pool = require('../db');
 const cfg = require('../config');
 const { COOKIE, issue, requireAuth } = require('../middleware/auth');
+const db = require('../suparest');
 
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false, message: { error: 'Muitas tentativas. Aguarde alguns minutos.' } });
 // Cost 10 (em vez de 12): o serverless do Vercel (plano Hobby) tem timeout de
@@ -28,12 +28,9 @@ router.post('/register', limiter, async (req, res, next) => {
 
     const role = cfg.bootstrapAdmin && email.toLowerCase() === cfg.bootstrapAdmin ? 'admin' : 'user';
     const hash = await bcrypt.hash(password, 10);
-    const { rows } = await pool.query(
-      'INSERT INTO users (email, username, password_hash, role) VALUES ($1,$2,$3,$4) RETURNING id, email, username, role',
-      [email, username, hash, role]
-    );
-    issue(res, rows[0]);
-    res.status(201).json(rows[0]);
+    const user = await db.insertUser({ email, username, password_hash: hash, role });
+    issue(res, user);
+    res.status(201).json(user);
   } catch (err) {
     if (err.code === '23505') return res.status(409).json({ error: 'E-mail ou nome de usuário já em uso.' });
     next(err);
@@ -44,8 +41,10 @@ router.post('/login', limiter, async (req, res, next) => {
   try {
     const email = String(req.body.email || '').trim();
     const password = String(req.body.password || '');
-    const { rows } = await pool.query('SELECT id, email, username, role, password_hash FROM users WHERE lower(email) = lower($1)', [email]);
-    const user = rows[0];
+    const users = await db.getUsers({ email });
+    // PostgREST filtra por valor exato; faz a busca insensitive no lado do backend
+    // caso o banco contenha o e-mail com caixa diferente.
+    const user = users.find((u) => String(u.email).toLowerCase() === email.toLowerCase()) || null;
     // Conta criada só pelo Discord não tem senha: compara com o hash falso para não revelar isso.
     const match = await bcrypt.compare(password, user && user.password_hash ? user.password_hash : DUMMY_HASH);
     if (!user || !user.password_hash || !match) return res.status(401).json({ error: 'E-mail ou senha incorretos. Se você criou a conta pelo Discord, use o botão do Discord.' });
@@ -101,7 +100,7 @@ async function uniqueUsername(client, raw) {
   const base = pickUsername(raw);
   for (let i = 0; i < 8; i++) {
     const candidate = i === 0 ? base : base.slice(0, 18) + '_' + crypto.randomInt(100, 9999);
-    const { rows } = await client.query('SELECT 1 FROM users WHERE lower(username) = lower($1)', [candidate]);
+    const rows = await db.getUsers({ username: candidate });
     if (!rows[0]) return candidate;
   }
   return 'jogador_' + crypto.randomBytes(4).toString('hex');
@@ -137,32 +136,35 @@ router.get('/discord/callback', limiter, async (req, res) => {
     const email = d.verified && d.email ? String(d.email).trim() : '';
     const avatar = d.avatar ? `https://cdn.discordapp.com/avatars/${discordId}/${d.avatar}.png?size=128` : null;
 
-    const client = await pool.connect();
+    const client = null; // PostgREST não usa pool; mantido para compatibilidade do fluxo abaixo
     let user;
     try {
-      await client.query('BEGIN');
-      let found = (await client.query('SELECT id, email, username, role FROM users WHERE discord_id = $1', [discordId])).rows[0];
+      let found = (await db.getUsers({ discord_id: discordId }))[0];
       if (!found && email) {
         // Só liga a uma conta existente quando o Discord garante que o e-mail é verificado.
-        found = (await client.query('SELECT id, email, username, role FROM users WHERE lower(email) = lower($1) AND discord_id IS NULL', [email])).rows[0];
-        if (found) await client.query('UPDATE users SET discord_id = $1, avatar_url = COALESCE(avatar_url, $2), email_verified = true WHERE id = $3', [discordId, avatar, found.id]);
+        const byEmail = await db.getUsers({ email });
+        found = byEmail.find((u) => !u.discord_id && String(u.email).toLowerCase() === email.toLowerCase()) || null;
+        if (found) {
+          found = await db.updateUser(found.id, { discord_id: discordId, avatar_url: avatar, email_verified: true });
+        }
       }
       if (!found) {
-        const username = await uniqueUsername(client, d.global_name || d.username);
+        const username = await uniqueUsername(null, d.global_name || d.username);
         const finalEmail = email || `discord-${discordId}@users.noreply.obvilion.local`;
         const role = cfg.bootstrapAdmin && email && email.toLowerCase() === cfg.bootstrapAdmin ? 'admin' : 'user';
-        found = (await client.query(
-          'INSERT INTO users (email, username, password_hash, role, avatar_url, email_verified, discord_id) VALUES ($1,$2,NULL,$3,$4,$5,$6) RETURNING id, email, username, role',
-          [finalEmail, username, role, avatar, Boolean(email), discordId]
-        )).rows[0];
+        found = await db.insertUser({
+          email: finalEmail,
+          username,
+          password_hash: null,
+          role,
+          avatar_url: avatar,
+          email_verified: Boolean(email),
+          discord_id: discordId
+        });
       }
-      await client.query('COMMIT');
       user = found;
     } catch (err) {
-      await client.query('ROLLBACK').catch(() => {});
       throw err;
-    } finally {
-      client.release();
     }
     issue(res, user);
     res.redirect(safeNext(saved.next));
