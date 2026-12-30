@@ -45,6 +45,18 @@ app.use('/api/dm', require('./routes/dm'));
 app.use('/api/social', require('./routes/social'));
 app.use('/api/admin', require('./routes/admin'));
 app.use('/media', require('./routes/media'));
+app.get('/api/health', async (req, res) => {
+  const out = { ok: true, checks: {} };
+  try {
+    const { rows } = await require('./db').query('SELECT 1 AS ok');
+    out.checks.db = { ok: true, row: rows[0] };
+  } catch (e) {
+    out.ok = false;
+    out.checks.db = { ok: false, error: e.message, code: e.code };
+  }
+  res.json(out);
+});
+
 app.use('/api', (req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));
 
 const pub = path.join(__dirname, '../../frontend/public');
