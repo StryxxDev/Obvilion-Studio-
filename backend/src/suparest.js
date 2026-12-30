@@ -1,0 +1,85 @@
+// Acesso ao banco via PostgREST (API REST do Supabase) em vez de conexão direta
+// ao Postgres. Planos free do Supabase não resolvem os hosts de conexão
+// direta (db.<ref>.supabase.co / <ref>.pooler.supabase.co) de dentro da Vercel,
+// mas o host público do PostgREST (<ref>.supabase.co/rest/v1) resolve globalmente.
+const cfg = require('./config');
+
+const BASE = (process.env.SUPABASE_URL || '').replace(/\/+$/, '') + '/rest/v1';
+const KEY = process.env.SUPABASE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
+
+function headers(extra) {
+  return Object.assign({
+    'apikey': KEY,
+    'Authorization': 'Bearer ' + KEY,
+    'Content-Type': 'application/json',
+    'Prefer': 'return=representation'
+  }, extra || {});
+}
+
+async function req(method, path, body) {
+  const url = BASE + path;
+  const r = await fetch(url, {
+    method,
+    headers: headers(),
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(10000)
+  });
+  const text = await r.text();
+  let json = null;
+  try { json = text ? JSON.parse(text) : null; } catch { json = null; }
+  if (!r.ok) {
+    const msg = (json && (json.message || json.error)) || r.statusText || ('HTTP ' + r.status);
+    const err = new Error('PostgREST ' + method + ' ' + path + ': ' + msg);
+    err.status = r.status;
+    err.code = r.status === 409 ? '23505' : undefined;
+    throw err;
+  }
+  return json || [];
+}
+
+// GET /rest/v1/users com filtros. Retorna array de linhas.
+// O valor de um filtro pode ser "ieq.<valor>" para comparação case-insensitive.
+async function getUsers(where) {
+  let path = '/users?select=*';
+  if (where && Object.keys(where).length) {
+    const filters = Object.entries(where)
+      .map(([col, val]) => {
+        let op = 'eq';
+        let v = val;
+        if (typeof val === 'string' && val.startsWith('ieq.')) { op = 'ieq'; v = val.slice(5); }
+        return col + '=' + op + '.' + encodeURIComponent(v);
+      })
+      .join('&');
+    path += '&' + filters;
+  }
+  return req('GET', path);
+}
+
+async function getUserByEmail(email) {
+  const rows = await getUsers({ email: email });
+  return rows[0] || null;
+}
+
+async function getUserById(id) {
+  const rows = await getUsers({ id: id });
+  return rows[0] || null;
+}
+
+// POST com retorno da linha inserida (Prefer: return=representation).
+async function insertUser(data) {
+  const rows = await req('POST', '/users', data);
+  return rows[0] || null;
+}
+
+// Atualiza um usuário por id. Retorna a linha atualizada.
+async function updateUser(id, data) {
+  const rows = await req('PATCH', '/users?id=eq.' + encodeURIComponent(id), data);
+  return rows[0] || null;
+}
+
+async function countUsers() {
+  const rows = await req('GET', '/users?select=count');
+  return rows[0] && rows[0].count != null ? Number(rows[0].count) : 0;
+}
+
+module.exports = { getUserByEmail, getUserById, insertUser, updateUser, countUsers };

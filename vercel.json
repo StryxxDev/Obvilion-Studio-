@@ -1,0 +1,26 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/index.js": {
+      "memory": 1024,
+      "maxDuration": 300
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api" },
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/buscar", "destination": "/buscar.html" },
+    { "source": "/configuracoes", "destination": "/settings.html" },
+    { "source": "/dm", "destination": "/dm.html" },
+    { "source": "/jogos", "destination": "/jogos.html" },
+    { "source": "/library", "destination": "/library.html" },
+    { "source": "/login", "destination": "/login.html" },
+    { "source": "/mensagens", "destination": "/dm.html" },
+    { "source": "/studio", "destination": "/studio.html" },
+    { "source": "/seguindo", "destination": "/seguindo.html" },
+    { "source": "/games/:slug", "destination": "/game.html" },
+    { "source": "/play/:slug", "destination": "/player.html" },
+    { "source": "/u/:username", "destination": "/perfil.html" },
+    { "source": "/perfil/:username", "destination": "/perfil.html" }
+  ]
+}
