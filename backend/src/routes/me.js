@@ -1,8 +1,6 @@
 const router = require('express').Router();
-const crypto = require('crypto');
 const multer = require('multer');
 const rateLimit = require('express-rate-limit');
-const storage = require('../services/storage');
 const pool = require('../db');
 const db = require('../suparest');
 const { requireAuth } = require('../middleware/auth');
@@ -122,28 +120,20 @@ router.post('/avatar', profileLimiter, avatarUpload.single('image'), async (req,
     if (!req.file) return res.status(400).json({ error: 'Envie a imagem no campo "image".' });
     const ext = sniffImage(req.file.buffer);
     if (!ext) return res.status(400).json({ error: 'Use uma imagem PNG, JPG ou WEBP.' });
-    const hash = crypto.createHash('sha256').update(req.file.buffer).digest('hex').slice(0, 16);
-    const file = `avatar-${hash}.${ext}`;
-    const url = `/media/avatar/${req.user.id}/${file}`;
-    await storage.put(`avatars/${req.user.id}/${file}`, req.file.buffer, IMAGE_TYPES[ext]);
-    const previous = req.user.avatar_url;
-    await db.updateUser(req.user.id, { avatar_url: url });
-    if (previous && previous !== url && previous.startsWith(`/media/avatar/${req.user.id}/`)) {
-      await storage.remove(previous.replace('/media/avatar/', 'avatars/')).catch(() => {});
-    }
-    res.json({ avatar_url: url });
+    // Serverless: o filesystem é efêmero, então a foto é armazenada como
+    // data URI no banco (PostgREST), que é persistente e não depende de
+    // storage de arquivos.
+    const mime = IMAGE_TYPES[ext];
+    const dataUri = 'data:' + mime + ';base64,' + req.file.buffer.toString('base64');
+    await db.updateUser(req.user.id, { avatar_url: dataUri });
+    res.json({ avatar_url: dataUri });
   } catch (err) {
     next(err);
   }
 });
-
 router.delete('/avatar', profileLimiter, async (req, res, next) => {
   try {
-    const previous = req.user.avatar_url;
     await db.updateUser(req.user.id, { avatar_url: null });
-    if (previous && previous.startsWith(`/media/avatar/${req.user.id}/`)) {
-      await storage.remove(previous.replace('/media/avatar/', 'avatars/')).catch(() => {});
-    }
     res.json({ avatar_url: null });
   } catch (err) {
     next(err);
