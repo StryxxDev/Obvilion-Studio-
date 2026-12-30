@@ -47,7 +47,7 @@ async function getUsers(where, select) {
       .map(([col, val]) => {
         let op = 'eq';
         let v = val;
-        if (typeof val === 'string' && val.startsWith('ieq.')) { op = 'ieq'; v = val.slice(5); }
+        if (typeof val === 'string' && val.startsWith('ieq.')) { op = 'ilike'; v = val.slice(5); }
         return col + '=' + op + '.' + encodeURIComponent(v);
       })
       .join('&');
@@ -79,9 +79,10 @@ async function updateUser(id, data) {
   return rows[0] || null;
 }
 
-// Busca um usuário por username, case-insensitive.
+// Busca um usuário por username, case-insensitive (PostgREST deste Supabase
+// não aceita o operador ieq; ilike sem wildcards faz igualdade case-insensitive).
 async function getUserByUsername(username) {
-  const rows = await req('GET', '/users?select=id,username,verified,avatar_url&username=ieq.' + encodeURIComponent(username));
+  const rows = await req('GET', '/users?select=id,username,verified,avatar_url&username=ilike.' + encodeURIComponent(username));
   return rows[0] || null;
 }
 
@@ -94,7 +95,7 @@ async function count(table, where) {
       .map(([col, val]) => {
         let op = 'eq';
         let v = val;
-        if (typeof val === 'string' && val.startsWith('ieq.')) { op = 'ieq'; v = val.slice(5); }
+        if (typeof val === 'string' && val.startsWith('ieq.')) { op = 'ilike'; v = val.slice(5); }
         else if (val && typeof val === 'object') { op = val.op || 'eq'; v = val.val; }
         return col + '=' + op + '.' + encodeURIComponent(v);
       })

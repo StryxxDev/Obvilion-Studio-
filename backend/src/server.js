@@ -58,43 +58,6 @@ app.use('/api/social', require('./routes/social'));
 app.use('/api/admin', require('./routes/admin'));
 app.use('/media', require('./routes/media'));
 
-// DIAGNÓSTICO TEMPORÁRIO (remova após o teste)
-app.get('/api/diag/social-profile/:username', async (req, res) => {
-  const db = require('./suparest');
-  const u = req.params.username;
-  const tries = {};
-  for (const [name, filter] of [
-    ['eq', 'eq.' + u],
-    ['ieq', 'ieq.' + u],
-    ['ilike', 'ilike.*' + u + '*']
-  ]) {
-    try {
-      const rows = await db.req('GET', '/users?select=id,username&username=' + encodeURIComponent(filter));
-      tries[name] = { ok: true, rows: rows.length, first: rows[0] ? rows[0].username : null };
-    } catch (e) {
-      tries[name] = { ok: false, error: e.message.slice(0, 120) };
-    }
-  }
-  let target = null;
-  try {
-    target = await db.getUserByUsername(u);
-  } catch (e) {
-    return res.json({ ok: false, step: 'getUserByUsername', error: e.message, tries });
-  }
-  if (!target) return res.json({ ok: false, step: 'findUser', error: 'usuário não encontrado', tries });
-  try {
-    const [followers, following, gamesCount, games] = await Promise.all([
-      db.count('user_follows', { followed_id: target.id }),
-      db.count('user_follows', { follower_id: target.id }),
-      db.count('games', { owner_id: target.id, status: 'published' }),
-      db.listGamesByOwner(target.id)
-    ]);
-    res.json({ ok: true, target, followers, following, gamesCount, games, tries });
-  } catch (e) {
-    res.json({ ok: false, step: 'counts', error: e.message, stack: String(e.stack || '').slice(0, 1500), tries });
-  }
-});
-
 app.get('/api/health', async (req, res) => {
   const out = { ok: true, env: { publicUrl: cfg.publicUrl, dbSsl: process.env.DB_SSL }, checks: {} };
   try {
