@@ -7,7 +7,12 @@ const cfg = require('../config');
 const { COOKIE, issue, requireAuth } = require('../middleware/auth');
 
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false, message: { error: 'Muitas tentativas. Aguarde alguns minutos.' } });
-const DUMMY_HASH = bcrypt.hashSync('obvilion-dummy', 12);
+// Cost 10 (em vez de 12): o serverless do Vercel (plano Hobby) tem timeout de
+// 10s por invocação. O bcryptjs é em JS puro (sem binding nativo) e rounds 12
+// somado ao cold start pode exceder o limite, resultando em 504 HTML (não JSON)
+// que o frontend interpreta como o erro genérico "Não foi possível concluir a ação.".
+// Cost 10 é ainda considerado seguro (OWASP recomenda >= 10) e é ~4x mais rápido.
+const DUMMY_HASH = bcrypt.hashSync('obvilion-dummy', 10);
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const USERNAME = /^[a-zA-Z0-9_]{3,24}$/;
 const OAUTH_COOKIE = 'obv_oauth';
@@ -22,7 +27,7 @@ router.post('/register', limiter, async (req, res, next) => {
     if (password.length < 8 || password.length > 128) return res.status(400).json({ error: 'A senha deve ter de 8 a 128 caracteres.' });
 
     const role = cfg.bootstrapAdmin && email.toLowerCase() === cfg.bootstrapAdmin ? 'admin' : 'user';
-    const hash = await bcrypt.hash(password, 12);
+    const hash = await bcrypt.hash(password, 10);
     const { rows } = await pool.query(
       'INSERT INTO users (email, username, password_hash, role) VALUES ($1,$2,$3,$4) RETURNING id, email, username, role',
       [email, username, hash, role]

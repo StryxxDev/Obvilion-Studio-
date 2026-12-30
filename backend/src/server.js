@@ -6,6 +6,18 @@ const cookieParser = require('cookie-parser');
 const cfg = require('./config');
 const { loadUser, originGuard } = require('./middleware/auth');
 
+// Captura erros síncronos/assíncronos que escapam do middleware de erro do Express
+// (Express só trata erros passados para `next(err)`). No serverless, uma rejeição
+// não tratada faz a Vercel responder com HTML 500/504, que o frontend interpreta
+// como o erro genérico "Não foi possível concluir a ação.". Registrar aqui garante
+// que o erro real apareça nos logs do Vercel para diagnóstico.
+process.on('unhandledRejection', (reason) => {
+  console.error('UNHANDLED_REJECTION:', reason && reason.stack ? reason.stack : reason);
+});
+process.on('uncaughtException', (err) => {
+  console.error('UNCAUGHT_EXCEPTION:', err && err.stack ? err.stack : err);
+});
+
 const app = express();
 app.set('trust proxy', Number(process.env.TRUST_PROXY) || 0);
 
