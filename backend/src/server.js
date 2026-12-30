@@ -76,6 +76,25 @@ app.get('/api/health', async (req, res) => {
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));
 
+// DIAGNÓSTICO TEMPORÁRIO (remova após o teste)
+app.get('/api/diag/social-profile/:username', async (req, res) => {
+  try {
+    const social = require('./routes/social');
+    const db = require('./suparest');
+    const target = await db.getUserByUsername(req.params.username);
+    if (!target) return res.json({ ok: false, step: 'findUser', error: 'usuário não encontrado' });
+    const [followers, following, gamesCount, games] = await Promise.all([
+      db.count('user_follows', { followed_id: target.id }),
+      db.count('user_follows', { follower_id: target.id }),
+      db.count('games', { owner_id: target.id, status: 'published' }),
+      db.listGamesByOwner(target.id)
+    ]);
+    res.json({ ok: true, target, followers, following, gamesCount, games });
+  } catch (e) {
+    res.json({ ok: false, error: e.message, stack: String(e.stack || '').slice(0, 1500) });
+  }
+});
+
 const pub = path.join(__dirname, '../../public');
 const page = (file) => (req, res) => res.sendFile(path.join(pub, file));
 app.get('/games/:slug', page('game.html'));
