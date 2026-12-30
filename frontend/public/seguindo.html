@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Seguindo — Obvilion Studio</title><meta name="theme-color" content="#000000"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap"><script src="/js/theme-init.js"></script>
+<link rel="icon" type="image/png" href="/img/obs-mark.png"><link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/pages.css"><link rel="stylesheet" href="/css/theme.css"></head>
+<body>
+<header class="header"><div class="wrap header-in"><a class="logo" href="/" aria-label="Obvilion Studio, página inicial"><span class="logo-mark" aria-hidden="true"></span>Obvilion Studio</a><div class="auth" id="auth-slot" data-manual="1"></div></div></header>
+<main class="wrap" id="conteudo">
+  <div class="page-head head-row">
+    <div>
+      <h1>Seguindo</h1>
+      <p>Jogos novos e atualizações de quem você segue.</p>
+    </div>
+    <div class="head-actions" id="head-actions"></div>
+  </div>
+  <div class="follow-layout">
+    <section class="follow-main" aria-labelledby="h-novidades">
+      <div class="block-head"><h2 id="h-novidades">Novidades</h2></div>
+      <ul class="feed" id="feed"></ul>
+      <button class="bsec" id="feed-more" type="button" hidden>Ver mais</button>
+      <div class="block-head gap-top"><h2>Jogos de quem você segue</h2></div>
+      <div class="grid" id="games"></div>
+    </section>
+    <aside class="follow-side" aria-labelledby="h-seguindo">
+      <div class="block-head"><h2 id="h-seguindo">Criadores</h2></div>
+      <ul class="following" id="following"></ul>
+    </aside>
+  </div>
+</main>
+<script src="/js/common.js" defer></script>
+<script src="/js/seguindo.js" defer></script>
+</body></html>

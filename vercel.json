@@ -1,0 +1,23 @@
+{
+  "version": 2,
+  "buildCommand": null,
+  "installCommand": null,
+  "framework": null,
+  "outputDirectory": "frontend/public",
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/games/:slug", "destination": "/game.html" },
+    { "source": "/play/:slug", "destination": "/player.html" },
+    { "source": "/login", "destination": "/login.html" },
+    { "source": "/studio", "destination": "/studio.html" },
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/library", "destination": "/library.html" },
+    { "source": "/jogos", "destination": "/jogos.html" },
+    { "source": "/buscar", "destination": "/buscar.html" },
+    { "source": "/mensagens", "destination": "/dm.html" },
+    { "source": "/seguindo", "destination": "/seguindo.html" },
+    { "source": "/configuracoes", "destination": "/settings.html" },
+    { "source": "/u/:username", "destination": "/perfil.html" },
+    { "source": "/perfil/:username", "destination": "/perfil.html" }
+  ]
+}

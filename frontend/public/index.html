@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Obvilion Studio — jogos para navegador</title>
+<meta name="description" content="Jogue no navegador, sem instalar nada. Ou crie e publique o seu próprio jogo no Studio.">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap">
+<script src="/js/theme-init.js"></script>
+<link rel="icon" type="image/png" href="/img/obs-mark.png"><link rel="stylesheet" href="/css/styles.css">
+<link rel="stylesheet" href="/css/pages.css">
+<link rel="stylesheet" href="/css/theme.css">
+</head>
+<body>
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<header class="header"><div class="wrap header-in"><a class="logo" href="/" aria-label="Obvilion Studio, página inicial"><span class="logo-mark" aria-hidden="true"></span>Obvilion Studio</a><div class="auth" id="auth-slot"></div></div></header>
+
+<main id="conteudo">
+  <section class="wrap welcome" aria-labelledby="h-welcome">
+    <div>
+      <div class="hello" id="hello" hidden></div>
+      <h1 id="h-welcome">Jogue agora. <em>Publique o seu.</em></h1>
+      <p class="sub">Jogos que abrem direto no navegador, no celular ou no computador. E um Studio com editor, terminal e logs para você criar o próximo.</p>
+      <div class="actions">
+        <a class="btn" href="/jogos" id="cta-play"></a>
+        <a class="bsec" href="/studio" id="cta-studio"></a>
+      </div>
+      <div class="stats-row" id="stats"></div>
+    </div>
+    <div class="fan" id="fan" aria-hidden="true"></div>
+  </section>
+
+  <section class="wrap block" id="destaques" hidden>
+    <div class="block-head"><h2>Em destaque</h2></div>
+    <div id="hero" class="hero-grid" aria-live="polite"></div>
+  </section>
+
+  <section class="wrap block" id="continuar" hidden>
+    <div class="block-head"><h2>Continuar jogando</h2></div>
+    <div class="row" id="continue-row"></div>
+  </section>
+
+  <section class="wrap block" id="populares" hidden>
+    <div class="block-head"><h2>Mais jogados</h2><a class="seeall" href="/jogos?sort=popular" id="all-pop"></a></div>
+    <div class="row" id="popular-row"></div>
+  </section>
+
+  <section class="wrap block" id="lancamentos" hidden>
+    <div class="block-head"><h2>Lançamentos</h2><a class="seeall" href="/jogos?sort=recent" id="all-rec"></a></div>
+    <div class="row" id="recent-row"></div>
+  </section>
+
+  <section class="wrap block" id="categorias" hidden>
+    <div class="block-head"><h2>Categorias</h2></div>
+    <div class="tiles" id="cats"></div>
+  </section>
+
+  <section class="wrap block" id="studio-promo">
+    <div class="promo">
+      <div>
+        <h2>Tem um jogo na cabeça? Abra o Studio.</h2>
+        <p>Crie uma aplicação a partir de um modelo, edite o código no navegador, rode comandos no terminal, acompanhe os logs e publique quando estiver pronto.</p>
+        <a class="btn" href="/studio" id="promo-cta"></a>
+      </div>
+      <div class="mini-term" aria-hidden="true">
+        <div class="dots"><i></i><i></i><i></i></div>
+        <pre><span class="p">v1.0.0 $</span> check
+2 arquivo(s) verificado(s). Nenhum problema encontrado.
+<span class="p">v1.0.0 $</span> open game.js
+<span class="k">aberto:</span> game.js
+<span class="p">v1.0.0 $</span> <span class="k">publicar</span> ✓</pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-in">
+    <div>
+      <a class="logo" href="/"><span class="logo-mark" aria-hidden="true"></span>Obvilion Studio</a>
+      <p class="muted">Jogos para navegador, sem instalação.</p>
+    </div>
+    <nav aria-label="Rodapé">
+      <a href="/">Início</a>
+      <a href="/studio">Studio</a>
+      <a href="/jogos">Jogos</a>
+      <a href="/buscar">Buscar</a>
+    </nav>
+  </div>
+  <div class="wrap muted small"><span id="year"></span> Obvilion Studio. Todos os direitos reservados.</div>
+</footer>
+<script src="/js/common.js" defer></script>
+<script src="/js/home.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Buscar — Obvilion Studio</title><meta name="theme-color" content="#000000"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap"><script src="/js/theme-init.js"></script>
+<link rel="icon" type="image/png" href="/img/obs-mark.png"><link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/pages.css"><link rel="stylesheet" href="/css/theme.css"></head>
+<body>
+<header class="header"><div class="wrap header-in"><a class="logo" href="/" aria-label="Obvilion Studio, página inicial"><span class="logo-mark" aria-hidden="true"></span>Obvilion Studio</a><div class="auth" id="auth-slot"></div></div></header>
+<main class="wrap" id="conteudo">
+  <div class="page-head">
+    <h1>Buscar</h1>
+    <p>Procure por nome ou por trecho da descrição.</p>
+  </div>
+  <form class="big-search" role="search" id="search-form">
+    <label class="sr" for="q">Buscar jogos</label>
+    <span id="s-icon"></span>
+    <input id="q" type="search" placeholder="Digite o nome de um jogo" autocomplete="off" maxlength="80" autofocus>
+  </form>
+  <div id="suggest" class="block"></div>
+  <p class="count" id="count" aria-live="polite"></p>
+  <div class="grid" id="results"></div>
+  <p class="empty" id="empty" hidden></p>
+</main>
+<script src="/js/common.js" defer></script>
+<script src="/js/buscar.js" defer></script>
+</body></html>
