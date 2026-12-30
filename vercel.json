@@ -9,6 +9,8 @@
     { "source": "/games/:slug", "destination": "/game.html" },
     { "source": "/play/:slug", "destination": "/player.html" },
     { "source": "/u/:username", "destination": "/perfil.html" },
-    { "source": "/perfil/:username", "destination": "/perfil.html" }
+    { "source": "/perfil/:username", "destination": "/perfil.html" },
+    { "source": "/mensagens", "destination": "/dm.html" },
+    { "source": "/configuracoes", "destination": "/settings.html" }
   ]
 }
