@@ -4,6 +4,7 @@ const multer = require('multer');
 const rateLimit = require('express-rate-limit');
 const storage = require('../services/storage');
 const pool = require('../db');
+const db = require('../suparest');
 const { requireAuth } = require('../middleware/auth');
 const ratings = require('../services/ratings');
 const achievements = require('../services/achievements');
@@ -126,7 +127,7 @@ router.post('/avatar', profileLimiter, avatarUpload.single('image'), async (req,
     const url = `/media/avatar/${req.user.id}/${file}`;
     await storage.put(`avatars/${req.user.id}/${file}`, req.file.buffer, IMAGE_TYPES[ext]);
     const previous = req.user.avatar_url;
-    await pool.query('UPDATE users SET avatar_url = $1 WHERE id = $2', [url, req.user.id]);
+    await db.updateUser(req.user.id, { avatar_url: url });
     if (previous && previous !== url && previous.startsWith(`/media/avatar/${req.user.id}/`)) {
       await storage.remove(previous.replace('/media/avatar/', 'avatars/')).catch(() => {});
     }
@@ -139,7 +140,7 @@ router.post('/avatar', profileLimiter, avatarUpload.single('image'), async (req,
 router.delete('/avatar', profileLimiter, async (req, res, next) => {
   try {
     const previous = req.user.avatar_url;
-    await pool.query('UPDATE users SET avatar_url = NULL WHERE id = $1', [req.user.id]);
+    await db.updateUser(req.user.id, { avatar_url: null });
     if (previous && previous.startsWith(`/media/avatar/${req.user.id}/`)) {
       await storage.remove(previous.replace('/media/avatar/', 'avatars/')).catch(() => {});
     }
@@ -154,10 +155,14 @@ router.patch('/profile', nameLimiter, async (req, res, next) => {
     const username = String(req.body.username || '').trim();
     if (!USERNAME.test(username)) return res.status(400).json({ error: 'Nome de usuário: 3 a 24 caracteres, só letras, números e _.' });
     if (username === req.user.username) return res.json({ username });
-    await pool.query('UPDATE users SET username = $1 WHERE id = $2', [username, req.user.id]);
+    const existing = await db.getUsers({ username: username });
+    if (existing[0] && existing[0].id !== req.user.id) {
+      return res.status(409).json({ error: 'Esse nome de usuário já está em uso.' });
+    }
+    await db.updateUser(req.user.id, { username });
     res.json({ username });
   } catch (err) {
-    if (err.code === '23505') return res.status(409).json({ error: 'Esse nome de usuário já está em uso.' });
+    if (err.status === 409) return res.status(409).json({ error: 'Esse nome de usuário já está em uso.' });
     next(err);
   }
 });
