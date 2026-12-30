@@ -13,7 +13,6 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
   background-size:32px 32px;
   -webkit-mask-image:radial-gradient(80% 60% at 50% 0%,#000,transparent 80%);mask-image:radial-gradient(80% 60% at 50% 0%,#000,transparent 80%)}
 ::selection{background:var(--accent);color:var(--on-accent)}
-:focus-visible{outline-color:var(--gold)}
 
 /* ---------- cabeçalho ---------- */
 .header{background:rgba(var(--bgc),.6);border-bottom:1px solid rgba(var(--w),.06);backdrop-filter:blur(16px) saturate(140%)}
