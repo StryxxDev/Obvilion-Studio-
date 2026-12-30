@@ -32,8 +32,8 @@ router.get('/profile/:username', async (req, res, next) => {
     if (req.user) {
       isMe = req.user.id === target.id;
       if (!isMe) {
-        const f = await db.getUsers({ follower_id: req.user.id, followed_id: target.id }, 'follower_id');
-        isFollowing = f.length > 0;
+        const f = await db.count('user_follows', { follower_id: req.user.id, followed_id: target.id });
+        isFollowing = f > 0;
       }
     }
 

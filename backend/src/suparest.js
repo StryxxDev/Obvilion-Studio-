@@ -111,7 +111,7 @@ async function countUsers() {
 
 // Lista jogos publicados de um dono, com join de versão e categoria.
 async function listGamesByOwner(ownerId) {
-  const select = 'id,slug,name,description,cover_url,banner_url,featured,play_count,published_at,updated_at,category_name,category_slug,version';
+  const select = 'id,slug,name,description,cover_url,banner_url,featured,play_count,published_at,updated_at,current_version_id,category_id';
   // PostgREST não faz JOINs; montamos por chamadas separadas.
   const games = await req('GET', '/games?select=' + select + '&owner_id=eq.' + encodeURIComponent(ownerId) + '&status=eq.published&order=published_at.desc.nullslast&limit=60');
   if (!games.length) return [];
