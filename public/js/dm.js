@@ -139,6 +139,21 @@ msgsBox.setAttribute('role', 'log');
 msgsBox.setAttribute('aria-live', 'polite');
 const typingLine = el('div', 'dm-typing');
 
+// indicador de digitação animado (bolhas) + botão de rolar para o final
+const typingRow = el('div', 'dm-typing-row');
+typingRow.hidden = true;
+const dots = el('div', 'dm-typing-bubble');
+dots.append(el('i'), el('i'), el('i'));
+typingRow.append(dots);
+
+const scrollBtn = el('button', 'dm-scrolldown');
+scrollBtn.type = 'button';
+scrollBtn.setAttribute('aria-label', 'Rolar para o final');
+scrollBtn.append(icon('arrow', 20));
+chatPane.append(scrollBtn);
+scrollBtn.addEventListener('click', () => msgsBox.scrollTo({ top: msgsBox.scrollHeight, behavior: 'smooth' }));
+msgsBox.addEventListener('scroll', updateScrollBtn, { passive: true });
+
 const foot = el('div', 'dm-foot');
 const barSlot = el('div');
 const composer = el('form', 'dm-composer');
@@ -375,6 +390,18 @@ function renderTyping() {
   }
   small.textContent = text;
   small.classList.toggle('typing', isTyping);
+  renderTypingBubble();
+}
+
+function renderTypingBubble() {
+  if (!S.active) { typingRow.hidden = true; return; }
+  const names = S.typing;
+  typingRow.hidden = names.length === 0;
+  if (names.length && S.active.kind === 'group') {
+    dots.title = names.join(', ') + ' está digitando…';
+  } else {
+    dots.title = 'Digitando…';
+  }
 }
 
 // ---------- mensagens ----------
@@ -388,6 +415,7 @@ function renderMessages(opts = {}) {
   const stick = opts.bottom || nearBottom();
   const prevH = msgsBox.scrollHeight;
   const prevTop = msgsBox.scrollTop;
+  const prevIds = new Set([...msgsBox.querySelectorAll('.dm-row')].map((n) => n.dataset.id));
 
   const nodes = [];
   if (S.hasMore) {
@@ -403,13 +431,23 @@ function renderMessages(opts = {}) {
     const prev = S.messages[i - 1];
     const next = S.messages[i + 1];
     if (!prev || dayKey(prev.created_at) !== dayKey(m.created_at)) nodes.push(el('div', 'dm-day', dayLabel(m.created_at)));
-    nodes.push(messageNode(m, prev, next, lastMine));
+    const node = messageNode(m, prev, next, lastMine);
+    if (!prevIds.has(String(m.id))) node.classList.add('new');
+    nodes.push(node);
   });
-  msgsBox.replaceChildren(...nodes);
+  msgsBox.replaceChildren(...nodes, typingRow);
+  renderTypingBubble();
 
   if (stick) msgsBox.scrollTop = msgsBox.scrollHeight;
   else if (opts.keepFrom) msgsBox.scrollTop = prevTop + (msgsBox.scrollHeight - prevH);
   else msgsBox.scrollTop = prevTop;
+  updateScrollBtn();
+}
+
+function nearBottom2() { return msgsBox.scrollHeight - msgsBox.scrollTop - msgsBox.clientHeight < 140; }
+function updateScrollBtn() {
+  const atBottom = nearBottom2();
+  scrollBtn.classList.toggle('on', S.active && !atBottom);
 }
 
 async function loadOlder() {
